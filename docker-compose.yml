@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: flagman_postgres
+    environment:
+      POSTGRES_DB: flagman_docs
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./FlagmanDocs
+      dockerfile: Dockerfile
+    container_name: flagman_api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Default=Host=db;Port=5432;Database=flagman_docs;Username=postgres;Password=postgres
+      - Jwt__Secret=flagman-super-secret-key-change-in-production-2025
+      - Jwt__Issuer=FlagmanDocs
+      - Jwt__Audience=FlagmanDocsUsers
+      - Signature__Salt=flagman-signature-salt-2025
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
